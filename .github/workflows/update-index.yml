@@ -28,6 +28,13 @@ jobs:
     - name: Checkout publisher repo
       uses: actions/checkout@v7
 
+    - name: Checkout gh-pages branch
+      uses: actions/checkout@v7
+      with:
+        ref: gh-pages
+        path: pages-checkout
+        fetch-depth: 0
+
     - name: Prepare index.html
       run: |
         mkdir -p gh-pages-site
@@ -44,12 +51,8 @@ jobs:
         sed -i "s/REPO_NAME/$REPO_NAME/g" gh-pages-site/index.html
 
     - name: Deploy index.html to GitHub Pages
-      uses: peaceiris/actions-gh-pages@v4
-      with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        publish_dir: ./gh-pages-site
-        publish_branch: gh-pages
-        keep_files: true
-        user_name: 'github-actions[bot]'
-        user_email: 'github-actions[bot]@users.noreply.github.com'
-        commit_message: 'Update GitHub Pages landing page'
+      run: |
+        git -C pages-checkout config user.name "github-actions[bot]"
+        git -C pages-checkout config user.email "github-actions[bot]@users.noreply.github.com"
+        bash .github/scripts/pages_deploy.sh "$GITHUB_WORKSPACE/pages-checkout" index false \
+          bash -c 'cp -- "$1" "$2/index.html"' _ "$GITHUB_WORKSPACE/gh-pages-site/index.html"
