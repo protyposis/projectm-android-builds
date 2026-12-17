@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import argparse
 from datetime import datetime
 import hashlib
 import html
@@ -8,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 
 
@@ -21,23 +21,6 @@ def commit_version(ref, version, source_hash):
     if ref in TRACKED_BRANCHES and version == f"{ref}-SNAPSHOT":
         return f"{ref}-{source_hash}"
     return None
-
-
-def ensure_reusable(root, ref, source_hash):
-    root = Path(root)
-    version = commit_version(ref, f"{ref}-SNAPSHOT", source_hash)
-    if version is None:
-        raise ValueError(f"Untracked branch: {ref}")
-    manifest = json.loads((root / "builds.json").read_text(encoding="utf-8"))
-    if manifest.get("format") != 1:
-        raise ValueError("Invalid build manifest")
-    matches = [
-        entry for entry in manifest["branches"].get(ref, [])
-        if entry.get("version") == version and entry.get("hash") == source_hash
-    ]
-    if len(matches) != 1:
-        raise ValueError(f"Cannot verify existing commit-specific version: {version}")
-    validate_version(root / ARTIFACT_PATH / version, version)
 
 
 def needs_build(manifest_path, ref, source_hash):
@@ -54,9 +37,11 @@ def needs_build(manifest_path, ref, source_hash):
     return heads.get(ref) != source_hash
 
 
-def record(root, ref, version, source_hash, publisher_hash, published_at, replaced=False):
+def record(root, ref, version, source_hash, publisher_hash, published_at, action):
     root = Path(root)
     pinned = commit_version(ref, version, source_hash)
+    if action not in ("new", "reuse", "replace"):
+        raise ValueError(f"Invalid publication action: {action}")
     if not re.fullmatch(r"[0-9a-f]{40}", publisher_hash):
         raise ValueError("Publisher hash must be a full lowercase Git SHA-1")
     datetime.fromisoformat(published_at.replace("Z", "+00:00"))
@@ -96,9 +81,10 @@ def record(root, ref, version, source_hash, publisher_hash, published_at, replac
             raise ValueError(f"Missing commit-specific publication: {pinned}")
         entries = branches.setdefault(ref, [])
         matching = [entry for entry in entries if entry["version"] == pinned]
-        if replaced:
+        if action in ("reuse", "replace"):
             if len(matching) != 1 or matching[0]["hash"] != source_hash:
-                raise ValueError(f"Cannot identify replaced publication: {pinned}")
+                raise ValueError(f"Cannot identify existing publication: {pinned}")
+        if action == "replace":
             entries.remove(matching[0])
             entries.append(matching[0])
         elif not matching:
@@ -108,7 +94,7 @@ def record(root, ref, version, source_hash, publisher_hash, published_at, replac
         f"- {published_at} - Publish {html.escape(version)}"
         f" (upstream `{source_hash}`, publisher `{publisher_hash}`"
         + (f", commit version `{pinned}`" if pinned else "")
-        + (", replaced existing version" if replaced else "")
+        + (", replaced existing version" if action == "replace" else "")
         + ")\n"
     )
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
@@ -123,8 +109,6 @@ def obsolete_snapshot_files(artifact, branch):
         raise ValueError(f"Invalid snapshot directory: {snapshot}")
     metadata = ET.parse(snapshot / "maven-metadata.xml")
     entries = metadata.findall("./versioning/snapshotVersions/snapshotVersion")
-    referenced = set()
-    kinds = set()
     paths = {}
     value_pattern = re.compile(rf"{re.escape(branch)}-\d{{8}}\.\d{{6}}-\d+")
     for entry in entries:
@@ -142,24 +126,17 @@ def obsolete_snapshot_files(artifact, branch):
         if (extension, classifier) in paths:
             raise ValueError(f"Duplicate snapshot metadata for {branch}")
         paths[(extension, classifier)] = path
-        referenced.add(name)
-        kinds.add((extension, classifier))
-    if kinds != {("module", ""), ("pom", ""), ("aar", "debug"), ("aar", "release")}:
+    if set(paths) != {("module", ""), ("pom", ""), ("aar", "debug"), ("aar", "release")}:
         raise ValueError(f"Incomplete snapshot metadata for {branch}")
     version = f"{branch}-SNAPSHOT"
-    pom = paths[("pom", "")]
-    module = paths[("module", "")]
-    verify_sha256(pom)
-    verify_sha256(module)
-    if ET.parse(pom).findtext("{*}version") != version:
-        raise ValueError(f"Wrong Maven POM version: {version}")
-    validate_module(module, version, {variant: paths[("aar", variant)]
-                                      for variant in ("debug", "release")})
+    validate_publication(version, paths[("pom", "")], paths[("module", "")],
+                         {variant: paths[("aar", variant)] for variant in ("debug", "release")})
 
     pattern = re.compile(
         rf"projectm-android-{re.escape(branch)}-\d{{8}}\.\d{{6}}-\d+"
         r"(?:-(?:debug|release))?\.(?:aar|pom|module)(?:\.(?:md5|sha1|sha256|sha512))?"
     )
+    referenced = {path.name for path in paths.values()}
     obsolete = []
     for path in snapshot.iterdir():
         if pattern.fullmatch(path.name):
@@ -197,19 +174,16 @@ def verify_sha256(path):
 
 def validate_version(directory, version):
     prefix = f"projectm-android-{version}"
-    pom = directory / f"{prefix}.pom"
-    module = directory / f"{prefix}.module"
+    validate_publication(version, directory / f"{prefix}.pom", directory / f"{prefix}.module", {
+        variant: directory / f"{prefix}-{variant}.aar" for variant in ("debug", "release")
+    })
+
+
+def validate_publication(version, pom, module, artifact_paths):
     verify_sha256(pom)
     verify_sha256(module)
     if ET.parse(pom).findtext("{*}version") != version:
         raise ValueError(f"Wrong Maven POM version: {version}")
-    validate_module(module, version, {
-        variant: directory / f"{prefix}-{variant}.aar"
-        for variant in ("debug", "release")
-    })
-
-
-def validate_module(module, version, artifact_paths):
     data = json.loads(module.read_text(encoding="utf-8"))
     if data["component"]["version"] != version:
         raise ValueError(f"Wrong Gradle module version: {version}")
@@ -308,47 +282,19 @@ def retain(root):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    commands = parser.add_subparsers(dest="command", required=True)
-    version = commands.add_parser("version")
-    version.add_argument("ref")
-    version.add_argument("version")
-    version.add_argument("source_hash")
-    retention = commands.add_parser("retain")
-    retention.add_argument("root")
-    recording = commands.add_parser("record")
-    recording.add_argument("root")
-    recording.add_argument("ref")
-    recording.add_argument("version")
-    recording.add_argument("source_hash")
-    recording.add_argument("publisher_hash")
-    recording.add_argument("published_at")
-    recording.add_argument("--replaced", action="store_true")
-    restoring = commands.add_parser("restore-release")
-    restoring.add_argument("root")
-    reuse = commands.add_parser("ensure-reusable")
-    reuse.add_argument("root")
-    reuse.add_argument("ref")
-    reuse.add_argument("source_hash")
-    check = commands.add_parser("needs-build")
-    check.add_argument("manifest")
-    check.add_argument("ref")
-    check.add_argument("source_hash")
-    args = parser.parse_args()
-
-    if args.command == "version":
-        print(commit_version(args.ref, args.version, args.source_hash) or "")
-    elif args.command == "retain":
-        retain(args.root)
-    elif args.command == "record":
-        record(args.root, args.ref, args.version, args.source_hash,
-               args.publisher_hash, args.published_at, args.replaced)
-    elif args.command == "restore-release":
-        restore_release(args.root)
-    elif args.command == "ensure-reusable":
-        ensure_reusable(args.root, args.ref, args.source_hash)
-    elif args.command == "needs-build":
-        print(str(needs_build(args.manifest, args.ref, args.source_hash)).lower())
+    match sys.argv[1:]:
+        case ["version", ref, version, source]:
+            print(commit_version(ref, version, source) or "")
+        case ["retain", root]:
+            retain(root)
+        case ["record", root, ref, version, source, publisher, date, action]:
+            record(root, ref, version, source, publisher, date, action)
+        case ["restore-release", root]:
+            restore_release(root)
+        case ["needs-build", manifest, ref, source]:
+            print(str(needs_build(manifest, ref, source)).lower())
+        case _:
+            raise SystemExit("Invalid pages_repository.py arguments")
 
 
 if __name__ == "__main__":

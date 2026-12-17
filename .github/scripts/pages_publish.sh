@@ -11,7 +11,7 @@ fi
 script=.github/scripts/pages_repository.py
 commit_version=$(python3 "$script" version "${PROJECTM_REF:?}" "$PROJECTM_VERSION" "${SOURCE_HASH:?}")
 gradle_args=()
-record_args=()
+action=new
 if [[ -n "$commit_version" ]]; then
   version_dir="$site/net/protyposis/projectm-unofficial/projectm-android/$commit_version"
   if [[ -L "$version_dir" ]]; then
@@ -19,11 +19,11 @@ if [[ -n "$commit_version" ]]; then
     exit 1
   fi
   if [[ -e "$version_dir" && "${REPLACE_EXISTING:?}" != true ]]; then
-    python3 "$script" ensure-reusable "$site" "$PROJECTM_REF" "$SOURCE_HASH"
+    action=reuse
     echo "Keeping existing commit-specific version $commit_version"
   else
     if [[ -e "$version_dir" ]]; then
-      record_args+=(--replaced)
+      action=replace
     fi
     gradle_args+=("-PPROJECTM_COMMIT_VERSION=$commit_version")
   fi
@@ -39,5 +39,5 @@ if [[ -n "$commit_version" ]]; then
   python3 "$script" restore-release "$site"
 fi
 python3 "$script" record "$site" "$PROJECTM_REF" "$PROJECTM_VERSION" \
-  "$SOURCE_HASH" "${PUBLISHER_HASH:?}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${record_args[@]}"
+  "$SOURCE_HASH" "${PUBLISHER_HASH:?}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$action"
 python3 "$script" retain "$site"
