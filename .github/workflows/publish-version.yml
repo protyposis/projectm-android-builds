@@ -294,7 +294,7 @@ jobs:
     - name: Package and Publish to Local Maven Repository
       run: |
         # Package AAR and publish to local repository for GitHub Pages
-        ./gradlew \
+        ./gradlew --stacktrace --info \
           :projectm-android:publishProjectMAndroidPublicationToGitHubPagesRepository \
           -PPROJECTM_VERSION=${{ inputs.version }} \
           -PghPagesRepoDir="$GITHUB_WORKSPACE/gh-pages-site"
