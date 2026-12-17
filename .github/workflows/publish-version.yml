@@ -240,6 +240,12 @@ jobs:
     - name: Checkout publisher repo
       uses: actions/checkout@v4
 
+    - name: Set up Java
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+
     - name: Download arm64-v8a artifacts
       uses: actions/download-artifact@v4
       with:
