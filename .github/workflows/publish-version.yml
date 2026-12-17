@@ -83,6 +83,7 @@ jobs:
         submodules: recursive
         path: projectm-source
         fetch-depth: 0
+        persist-credentials: false
 
     - name: Setup and push build branch
       id: setup
@@ -98,9 +99,6 @@ jobs:
         cd projectm-source
         git config user.name "github-actions[bot]"
         git config user.email "github-actions[bot]@users.noreply.github.com"
-
-        # Clear GitHub Actions default auth so PAT is used instead
-        git config --unset-all http.https://github.com/.extraheader || true
 
         # Capture the source commit hash before any patches are applied
         SOURCE_HASH=$(git rev-parse HEAD)
