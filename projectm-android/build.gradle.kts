@@ -64,11 +64,20 @@ androidComponents {
 afterEvaluate {
     publishing {
         publications {
-            create<MavenPublication>("projectMAndroid") {
+            create<MavenPublication>("projectMAndroid")
+            val pinnedVersion = providers.gradleProperty("PROJECTM_PINNED_VERSION").orNull
+            if (pinnedVersion != null) {
+                create<MavenPublication>("projectMAndroidCommit")
+            }
+            withType<MavenPublication>().configureEach {
                 from(components["default"])
                 groupId = "net.protyposis.projectm-unofficial"
                 artifactId = "projectm-android"
-                version = rootProject.extra["projectMVersion"] as String
+                version = if (name == "projectMAndroidCommit") {
+                    requireNotNull(pinnedVersion)
+                } else {
+                    rootProject.extra["projectMVersion"] as String
+                }
 
                 pom {
                     name.set("projectM Android Native Library")

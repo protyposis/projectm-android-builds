@@ -35,6 +35,9 @@ on:
       - '.github/workflows/publish.yml'
       - '.github/workflows/publish-version.yml'
       - '.github/patches/**'
+      - '.github/scripts/**'
+      - '.github/tests/**'
+      - 'projectm-android/build.gradle.kts'
 
   # Test patched builds for same-repository PRs; dispatch requires PAT_WORKFLOW.
   pull_request:
@@ -43,6 +46,9 @@ on:
       - '.github/workflows/publish.yml'
       - '.github/workflows/publish-version.yml'
       - '.github/patches/**'
+      - '.github/scripts/**'
+      - '.github/tests/**'
+      - 'projectm-android/build.gradle.kts'
 
 permissions:
   contents: write
@@ -62,9 +68,16 @@ jobs:
     - name: Checkout publisher repo
       uses: actions/checkout@v7
 
+    - name: Test Pages repository management
+      if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+      run: python3 -m unittest discover -s .github/tests -v
+
     - name: Check for new projectM releases and snapshots
       id: check
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
+        set -euo pipefail
         BUILDS='[]'
 
         # Check for both new releases and snapshot updates
@@ -90,40 +103,47 @@ jobs:
         echo "dry_run=false" >> $GITHUB_OUTPUT
 
         # Check latest projectM release
-        LATEST_RELEASE=$(curl -s https://api.github.com/repos/projectM-visualizer/projectm/releases/latest | jq -r .tag_name)
+        LATEST_RELEASE=$(curl -fsS https://api.github.com/repos/projectM-visualizer/projectm/releases/latest \
+          | jq -er '.tag_name | select(type == "string" and test("^[A-Za-z0-9][A-Za-z0-9._+-]*$"))')
         VERSION=${LATEST_RELEASE#v}
+        if [ -z "$VERSION" ]; then
+          echo "Latest release has an empty version" >&2
+          exit 1
+        fi
+        METADATA_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/net/protyposis/projectm-unofficial/projectm-android/maven-metadata.xml"
+        METADATA_CONTENT=$(curl -fsS "$METADATA_URL")
 
-        if [ "$LATEST_RELEASE" != "null" ] && [ -n "$VERSION" ]; then
-          METADATA_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/net/protyposis/projectm-unofficial/projectm-android/maven-metadata.xml"
-          METADATA_CONTENT=$(curl -sf "$METADATA_URL" || true)
-
-          if echo "$METADATA_CONTENT" | grep -q "<version>$VERSION</version>"; then
-            echo "Release $VERSION already published"
-          else
-            echo "New projectM release found: $LATEST_RELEASE"
-            BUILDS=$(echo "$BUILDS" | jq -c '. + [{"projectm_ref": "'$LATEST_RELEASE'", "version": "'$VERSION'"}]')
-          fi
+        if grep -Fq "<version>$VERSION</version>" <<< "$METADATA_CONTENT"; then
+          echo "Release $VERSION already published"
+        else
+          echo "New projectM release found: $LATEST_RELEASE"
+          BUILDS=$(echo "$BUILDS" | jq -c --arg ref "$LATEST_RELEASE" --arg version "$VERSION" \
+            '. + [{"projectm_ref": $ref, "version": $version}]')
         fi
 
-        # Check snapshot branches for changes in last 24 hours
-        YESTERDAY_EPOCH=$(date -d "24 hours ago" +%s)
+        # Compare branch heads with the last successfully published snapshots.
+        MANIFEST="$RUNNER_TEMP/builds.json"
+        RESPONSE="$RUNNER_TEMP/builds-response.json"
+        API="https://api.github.com/repos/${{ github.repository }}"
+        STATUS=$(curl -sS -o "$RESPONSE" -w '%{http_code}' \
+          -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+          "$API/contents/builds.json?ref=gh-pages")
+        if [ "$STATUS" != 200 ]; then
+          echo "Unable to read the Pages build manifest (HTTP $STATUS)" >&2
+          exit 1
+        fi
+        jq -er '.content | strings' "$RESPONSE" | base64 --decode > "$MANIFEST"
 
-        # Define snapshot branches to check
-        SNAPSHOT_BRANCHES=(
-          "master"
-          "v4.1.x"
-        )
-
-        # Check each snapshot branch
-        for BRANCH in "${SNAPSHOT_BRANCHES[@]}"; do
-          COMMIT_TIME=$(curl -s https://api.github.com/repos/projectM-visualizer/projectm/commits/$BRANCH | jq -r '.commit.committer.date')
-          if [ "$COMMIT_TIME" != "null" ]; then
-            COMMIT_EPOCH=$(date -d "$COMMIT_TIME" +%s)
-
-            if [ "$COMMIT_EPOCH" -gt "$YESTERDAY_EPOCH" ]; then
-              echo "$BRANCH branch has new commits, adding to build matrix"
-              BUILDS=$(echo "$BUILDS" | jq -c '. + [{"projectm_ref": "'$BRANCH'", "version": "'$BRANCH'-SNAPSHOT"}]')
-            fi
+        for BRANCH in master v4.1.x; do
+          SOURCE_HASH=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/projectM-visualizer/projectm/commits/$BRANCH" \
+            | jq -er '.sha | select(type == "string" and test("^[0-9a-f]{40}$"))')
+          NEEDS_BUILD=$(python3 .github/scripts/maven_repository.py needs-build \
+            "$MANIFEST" "$BRANCH" "$SOURCE_HASH")
+          if [ "$NEEDS_BUILD" = true ]; then
+            echo "$BRANCH has an unpublished head, adding to build matrix"
+            BUILDS=$(echo "$BUILDS" | jq -c --arg branch "$BRANCH" \
+              '. + [{"projectm_ref": $branch, "version": ($branch + "-SNAPSHOT")}]')
           fi
         done
 

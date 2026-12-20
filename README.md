@@ -22,11 +22,15 @@ This publisher tracks projectM releases and publishes daily snapshots. Version m
 - projectM tag `v4.1.0-rc1` → Maven version `4.1.0-rc1`
 - Releases are built once per day if a new release is detected
 
-**Daily Snapshots:**
+**Branch builds:**
 - `master` branch → `master-SNAPSHOT` (always the latest master build)
-- `v4.1.x` branch → `4.1.x-SNAPSHOT` (always the latest 4.1.x build)
-- Snapshots are built daily if the branch has new commits
-- Snapshots overwrite previous versions (Maven SNAPSHOT behavior)
+- `v4.1.x` branch → `v4.1.x-SNAPSHOT` (always the latest 4.1.x build)
+- Each build also has a pinnable version, `<branch>-<full upstream commit SHA>`.
+- The newest 10 commit-specific versions per branch are retained. Older versions stop resolving; tagged releases are retained.
+- A rebuild refreshes the SNAPSHOT but does not replace an existing commit-specific version unless explicitly requested in a manual **Publish projectM Version** run. Replacing a pinned version can leave consumers with different cached artifacts.
+- [BUILDS.md](https://github.com/protyposis/projectm-android-builds/blob/gh-pages/BUILDS.md) separates available builds from publication history, including source hashes when known.
+
+Publishing replaces the `gh-pages` Git history with the original root commit and one current publication commit. GitHub may retain unreachable objects, and a backup branch such as `gh-pages-backup` keeps its history reachable until it is separately removed.
 
 ## Contributing
 

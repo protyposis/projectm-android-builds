@@ -55,6 +55,11 @@ on:
         required: false
         type: boolean
         default: false
+      replace_existing_version:
+        description: 'Replace an existing commit-specific version (may invalidate consumer caches)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -67,6 +72,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       build_branch: ${{ steps.setup.outputs.build_branch }}
+      source_hash: ${{ steps.setup.outputs.source_hash }}
 
     steps:
     - name: Checkout publisher repo
@@ -102,6 +108,7 @@ jobs:
 
         # Capture the source commit hash before any patches are applied
         SOURCE_HASH=$(git rev-parse HEAD)
+        echo "source_hash=$SOURCE_HASH" >> "$GITHUB_OUTPUT"
 
         # Determine which patch to use based on ref name
         REF="${{ inputs.projectm_ref }}"
@@ -231,7 +238,7 @@ jobs:
 
   # Package and publish to Maven repository
   publish:
-    needs: build-projectm
+    needs: [setup-build-branch, build-projectm]
     runs-on: ubuntu-latest
 
     steps:
@@ -295,25 +302,20 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
-    - name: Package and Publish to Local Maven Repository
+    - name: Stage and publish Maven artifacts
+      env:
+        PROJECTM_REF: ${{ inputs.projectm_ref }}
+        PROJECTM_VERSION: ${{ inputs.version }}
+        SOURCE_HASH: ${{ needs.setup-build-branch.outputs.source_hash }}
+        PUBLISHER_HASH: ${{ github.sha }}
+        REPLACE_EXISTING: ${{ github.event_name == 'workflow_dispatch' && startsWith(github.workflow_ref, format('{0}/.github/workflows/publish-version.yml@', github.repository)) && inputs.replace_existing_version == true }}
+        DRY_RUN: ${{ inputs.dry_run }}
       run: |
-        # Package AAR and publish to local repository for GitHub Pages
-        ./gradlew --stacktrace \
-          :projectm-android:publishProjectMAndroidPublicationToGitHubPagesRepository \
-          -PPROJECTM_VERSION=${{ inputs.version }} \
-          -PghPagesRepoDir="$GITHUB_WORKSPACE/gh-pages-site"
-
-    - name: Deploy to GitHub Pages
-      if: ${{ !inputs.dry_run }}
-      uses: peaceiris/actions-gh-pages@v4
-      with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        publish_dir: ./gh-pages-site
-        publish_branch: gh-pages
-        keep_files: true
-        user_name: 'github-actions[bot]'
-        user_email: 'github-actions[bot]@users.noreply.github.com'
-        commit_message: 'Publish projectM Android ${{ inputs.version }}'
+        set -euo pipefail
+        git -C gh-pages-site config user.name "github-actions[bot]"
+        git -C gh-pages-site config user.email "github-actions[bot]@users.noreply.github.com"
+        bash .github/scripts/pages_deploy.sh "$GITHUB_WORKSPACE/gh-pages-site" publish "$DRY_RUN" \
+          bash "$GITHUB_WORKSPACE/.github/scripts/maven_stage.sh"
 
     - name: Upload artifacts
       uses: actions/upload-artifact@v7
