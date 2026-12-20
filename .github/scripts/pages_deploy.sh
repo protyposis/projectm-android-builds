@@ -26,11 +26,6 @@ for attempt in 1 2 3; do
   stage=$(mktemp -d "${RUNNER_TEMP:?}/pages-worktree.XXXXXX")
   git -C "$repo" worktree add --detach "$stage" "$expected"
 
-  if [[ "$mode" == publish ]]; then
-    mkdir -p "$RUNNER_TEMP/pages-history"
-    git -C "$stage" log --reverse --date=iso-strict \
-      --format='%H%x09%cI%x09%s' > "$RUNNER_TEMP/pages-history/$expected.txt"
-  fi
   "$@" "$stage"
   git -C "$stage" add --all
   tree=$(git -C "$stage" write-tree)
@@ -41,7 +36,12 @@ for attempt in 1 2 3; do
   if [[ "$mode" == index ]]; then
     commit=$(git -C "$stage" commit-tree "$tree" -p "$expected" -m 'Update GitHub Pages landing page')
   else
-    commit=$(git -C "$stage" commit-tree "$tree" -m 'Publish projectM Android artifacts')
+    mapfile -t roots < <(git -C "$stage" rev-list --max-parents=0 "$expected")
+    if [[ ${#roots[@]} -ne 1 ]]; then
+      echo "Expected exactly one Pages root commit" >&2
+      exit 1
+    fi
+    commit=$(git -C "$stage" commit-tree "$tree" -p "${roots[0]}" -m 'Publish projectM Android artifacts')
   fi
 
   if git -C "$repo" push "--force-with-lease=refs/heads/gh-pages:$expected" \

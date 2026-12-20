@@ -48,33 +48,17 @@ def record(root, ref, version, source_hash, publisher_hash, published_at, action
     if any(character in version for character in "\r\n"):
         raise ValueError("Invalid version")
     manifest_path = root / "builds.json"
-    history_path = root / "builds.md"
-    if manifest_path.exists() != history_path.exists():
-        raise ValueError("Build manifest and history must both exist or both be absent")
-    if manifest_path.exists():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if manifest.get("format") != 1:
-            raise ValueError("Invalid build manifest")
-        history = history_path.read_text(encoding="utf-8")
-    else:
-        manifest = {"format": 1, "branches": {}, "snapshot_heads": {}}
-        log = subprocess.run(
-            ["git", "-C", str(root), "-c", "i18n.logOutputEncoding=UTF-8",
-             "log", "--reverse", "-z", "--format=%H%x00%cI%x00%s"],
-            check=True, capture_output=True,
-        ).stdout.decode("utf-8").split("\0")
-        if log[-1] == "":
-            log.pop()
-        if not log or len(log) % 3:
-            raise ValueError("Could not export complete Pages history")
-        history = "# Build and publication history\n\n"
-        for offset in range(0, len(log), 3):
-            page_hash, date, subject = log[offset:offset + 3]
-            history += f"- {date} - {html.escape(subject)} (Pages commit `{page_hash}`)\n"
+    history_path = root / "BUILDS.md"
+    if not manifest_path.is_file():
+        raise ValueError(f"Missing build manifest: {manifest_path}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("format") != 1:
+        raise ValueError("Invalid build manifest")
 
     branches = manifest.get("branches")
     heads = manifest.get("snapshot_heads")
-    if not isinstance(branches, dict) or not isinstance(heads, dict):
+    history = manifest.get("history")
+    if not isinstance(branches, dict) or not isinstance(heads, dict) or not isinstance(history, list):
         raise ValueError("Invalid build manifest")
     if pinned:
         if not (root / ARTIFACT_PATH / pinned).is_dir():
@@ -90,15 +74,34 @@ def record(root, ref, version, source_hash, publisher_hash, published_at, action
         elif not matching:
             entries.append({"hash": source_hash, "version": pinned})
         heads[ref] = source_hash
-    history += (
-        f"- {published_at} - Publish {html.escape(version)}"
-        f" (upstream `{source_hash}`, publisher `{publisher_hash}`"
-        + (f", commit version `{pinned}`" if pinned else "")
-        + (", replaced existing version" if action == "replace" else "")
-        + ")\n"
-    )
+    entry = {
+        "date": published_at, "subject": f"Publish {version}",
+        "upstream_hash": source_hash, "publisher_hash": publisher_hash,
+    }
+    if pinned:
+        entry["commit_version"] = pinned
+    if action == "replace":
+        entry["replaced"] = True
+    history.insert(0, entry)
+    lines = [
+        "# Build and publication history", "",
+        "Historical entries are based on GitHub Pages commit subjects.",
+        "An entry does not imply that its artifacts are still available.", "",
+    ]
+    for item in history:
+        details = []
+        if "upstream_hash" in item:
+            details.append(f"upstream `{item['upstream_hash']}`")
+        if "publisher_hash" in item:
+            details.append(f"publisher `{item['publisher_hash']}`")
+        if "commit_version" in item:
+            details.append(f"commit version `{item['commit_version']}`")
+        if item.get("replaced"):
+            details.append("replaced existing version")
+        suffix = f" ({', '.join(details)})" if details else ""
+        lines.append(f"- {item['date']} - {html.escape(item['subject'])}{suffix}")
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    history_path.write_text(history, encoding="utf-8")
+    history_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def obsolete_snapshot_files(artifact, branch):
@@ -294,7 +297,7 @@ def main():
         case ["needs-build", manifest, ref, source]:
             print(str(needs_build(manifest, ref, source)).lower())
         case _:
-            raise SystemExit("Invalid pages_repository.py arguments")
+            raise SystemExit("Invalid maven_repository.py arguments")
 
 
 if __name__ == "__main__":

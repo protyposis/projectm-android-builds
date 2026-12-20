@@ -65,8 +65,8 @@ afterEvaluate {
     publishing {
         publications {
             create<MavenPublication>("projectMAndroid")
-            val commitVersion = providers.gradleProperty("PROJECTM_COMMIT_VERSION").orNull
-            if (commitVersion != null) {
+            val pinnedVersion = providers.gradleProperty("PROJECTM_PINNED_VERSION").orNull
+            if (pinnedVersion != null) {
                 create<MavenPublication>("projectMAndroidCommit")
             }
             withType<MavenPublication>().configureEach {
@@ -74,7 +74,7 @@ afterEvaluate {
                 groupId = "net.protyposis.projectm-unofficial"
                 artifactId = "projectm-android"
                 version = if (name == "projectMAndroidCommit") {
-                    requireNotNull(commitVersion)
+                    requireNotNull(pinnedVersion)
                 } else {
                     rootProject.extra["projectMVersion"] as String
                 }
