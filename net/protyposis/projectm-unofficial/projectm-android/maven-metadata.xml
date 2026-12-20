@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<metadata>
+  <groupId>net.protyposis.projectm-unofficial</groupId>
+  <artifactId>projectm-android</artifactId>
+  <versioning>
+    <latest>v4.1.x-SNAPSHOT</latest>
+    <release>4.1.8</release>
+    <versions>
+      <version>4.1.5</version>
+      <version>master-SNAPSHOT</version>
+      <version>v4.1.x-SNAPSHOT</version>
+      <version>4.1.4</version>
+      <version>4.1.6</version>
+      <version>4.1.7</version>
+      <version>4.1.8</version>
+      <version>master-569b46e305eeb7c4c23ba09cd24a471c1e940d90</version>
+      <version>v4.1.x-5af71fffe238ac8ddfbfe770223dcc6014c35dae</version>
+    </versions>
+    <lastUpdated>20261220142146</lastUpdated>
+  </versioning>
+</metadata>

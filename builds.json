@@ -1,0 +1,246 @@
+{
+  "format": 1,
+  "branches": {
+    "master": [
+      {
+        "hash": "569b46e305eeb7c4c23ba09cd24a471c1e940d90",
+        "version": "master-569b46e305eeb7c4c23ba09cd24a471c1e940d90"
+      }
+    ],
+    "v4.1.x": [
+      {
+        "hash": "5af71fffe238ac8ddfbfe770223dcc6014c35dae",
+        "version": "v4.1.x-5af71fffe238ac8ddfbfe770223dcc6014c35dae"
+      }
+    ]
+  },
+  "snapshot_heads": {
+    "master": "569b46e305eeb7c4c23ba09cd24a471c1e940d90",
+    "v4.1.x": "5af71fffe238ac8ddfbfe770223dcc6014c35dae"
+  },
+  "history": [
+    {
+      "date": "2026-12-20T14:21:47Z",
+      "subject": "Publish v4.1.x-SNAPSHOT",
+      "upstream_hash": "5af71fffe238ac8ddfbfe770223dcc6014c35dae",
+      "publisher_hash": "29cf66ba2ffa1c38c345a6c1ca6671ca12ed8303",
+      "commit_version": "v4.1.x-5af71fffe238ac8ddfbfe770223dcc6014c35dae"
+    },
+    {
+      "date": "2026-12-20T14:15:43Z",
+      "subject": "Publish master-SNAPSHOT",
+      "upstream_hash": "569b46e305eeb7c4c23ba09cd24a471c1e940d90",
+      "publisher_hash": "29cf66ba2ffa1c38c345a6c1ca6671ca12ed8303",
+      "commit_version": "master-569b46e305eeb7c4c23ba09cd24a471c1e940d90"
+    },
+    {
+      "date": "2026-10-11T03:43:43Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "5d172b9fc93081a78e68d970c30297ed4759c3f4"
+    },
+    {
+      "date": "2026-10-11T00:19:24Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "a42d4f451e72078d983efaf4282f981a0d73596f"
+    },
+    {
+      "date": "2026-10-07T03:50:05Z",
+      "subject": "Publish projectM Android v4.1.x-SNAPSHOT",
+      "publisher_hash": "d3171350b7b35acda363d638b18066ae1fe164c5"
+    },
+    {
+      "date": "2026-10-07T03:45:21Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "d3171350b7b35acda363d638b18066ae1fe164c5"
+    },
+    {
+      "date": "2026-10-07T03:41:08Z",
+      "subject": "Publish projectM Android 4.1.8",
+      "publisher_hash": "d3171350b7b35acda363d638b18066ae1fe164c5"
+    },
+    {
+      "date": "2026-10-01T03:43:48Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "d3171350b7b35acda363d638b18066ae1fe164c5"
+    },
+    {
+      "date": "2026-09-11T03:34:16Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "d3171350b7b35acda363d638b18066ae1fe164c5"
+    },
+    {
+      "date": "2026-09-04T03:36:37Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "d3171350b7b35acda363d638b18066ae1fe164c5"
+    },
+    {
+      "date": "2026-08-29T03:31:00Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "d3171350b7b35acda363d638b18066ae1fe164c5"
+    },
+    {
+      "date": "2026-08-25T03:37:05Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "d3171350b7b35acda363d638b18066ae1fe164c5"
+    },
+    {
+      "date": "2026-07-16T04:25:46Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "d3171350b7b35acda363d638b18066ae1fe164c5"
+    },
+    {
+      "date": "2026-07-15T04:26:21Z",
+      "subject": "Publish projectM Android v4.1.x-SNAPSHOT",
+      "publisher_hash": "d3171350b7b35acda363d638b18066ae1fe164c5"
+    },
+    {
+      "date": "2026-07-15T04:21:33Z",
+      "subject": "Publish projectM Android 4.1.7",
+      "publisher_hash": "d3171350b7b35acda363d638b18066ae1fe164c5"
+    },
+    {
+      "date": "2026-07-07T04:40:46Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "d3171350b7b35acda363d638b18066ae1fe164c5"
+    },
+    {
+      "date": "2026-05-28T21:16:03Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "d3171350b7b35acda363d638b18066ae1fe164c5"
+    },
+    {
+      "date": "2026-05-26T08:42:41Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "0d39f2138f34bd4f79b7f15329c4d2491850c169"
+    },
+    {
+      "date": "2026-05-09T04:30:34Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-04-25T04:21:36Z",
+      "subject": "Publish projectM Android v4.1.x-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-04-25T04:17:21Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-04-11T04:09:53Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-03-31T05:27:30Z",
+      "subject": "Publish projectM Android v4.1.x-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-03-31T05:23:34Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-02-27T05:00:04Z",
+      "subject": "Publish projectM Android v4.1.x-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-02-17T05:11:42Z",
+      "subject": "Publish projectM Android v4.1.x-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-02-17T05:07:02Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-02-16T05:17:58Z",
+      "subject": "Publish projectM Android v4.1.x-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-02-16T05:14:11Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-02-03T05:02:00Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-02-02T05:11:45Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-01-21T04:18:19Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2026-01-18T04:17:15Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2025-12-19T04:08:23Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2025-12-08T04:06:42Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "296c09e416f141efc36b2f1c88e818606fce6c75"
+    },
+    {
+      "date": "2025-12-03T09:05:44Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "2d3e18947a548230a2627f1397d980814f6a5ea0"
+    },
+    {
+      "date": "2025-12-03T04:01:35Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "2c3ec07093cd09413d9ac36f7900b7e96b5a7a69"
+    },
+    {
+      "date": "2025-12-02T04:03:07Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "2c3ec07093cd09413d9ac36f7900b7e96b5a7a69"
+    },
+    {
+      "date": "2025-11-29T19:00:58Z",
+      "subject": "Publish projectM Android 4.1.6",
+      "publisher_hash": "2c3ec07093cd09413d9ac36f7900b7e96b5a7a69"
+    },
+    {
+      "date": "2025-11-13T12:03:21Z",
+      "subject": "Publish projectM Android 4.1.4",
+      "publisher_hash": "0e21f84c81f0673e39eccc2c19777d1f353d98f6"
+    },
+    {
+      "date": "2025-11-13T11:07:18Z",
+      "subject": "Publish projectM Android v4.1.x-SNAPSHOT",
+      "publisher_hash": "0e21f84c81f0673e39eccc2c19777d1f353d98f6"
+    },
+    {
+      "date": "2025-11-13T10:48:43Z",
+      "subject": "Publish projectM Android master-SNAPSHOT",
+      "publisher_hash": "00507cd588223537958cd203c8072850396df856"
+    },
+    {
+      "date": "2025-11-13T10:39:18Z",
+      "subject": "Publish projectM Android 4.1.5",
+      "publisher_hash": "ffa1b84444d1d928b53b57fcef1a617fa6e6d4c5"
+    },
+    {
+      "date": "2025-11-12T19:40:00+01:00",
+      "subject": "Init gh-pages branch"
+    }
+  ]
+}

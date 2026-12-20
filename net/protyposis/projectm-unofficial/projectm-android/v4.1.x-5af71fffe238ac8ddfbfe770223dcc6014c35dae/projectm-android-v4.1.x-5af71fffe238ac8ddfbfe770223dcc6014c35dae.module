@@ -1,0 +1,102 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "net.protyposis.projectm-unofficial",
+    "module": "projectm-android",
+    "version": "v4.1.x-5af71fffe238ac8ddfbfe770223dcc6014c35dae",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "debugVariantDefaultApiPublication",
+      "attributes": {
+        "com.android.build.api.attributes.BuildTypeAttr": "debug",
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "files": [
+        {
+          "name": "projectm-android-v4.1.x-5af71fffe238ac8ddfbfe770223dcc6014c35dae-debug.aar",
+          "url": "projectm-android-v4.1.x-5af71fffe238ac8ddfbfe770223dcc6014c35dae-debug.aar",
+          "size": 13562473,
+          "sha512": "e42e8c639e87ffda388d8888ad927d963386a3b243614a8177aff0d72dcb44978a057cef0927261d8290b7478b234d84a1275f8c6837a476c985827ae1cf2049",
+          "sha256": "3c4f1f7bb9eb7b9db1c2e4aa82bff2816766203bdfc82a3006e819fc4de60ff8",
+          "sha1": "93956f3e3764cfc4d809ca1975ecc316d78388b1",
+          "md5": "d6de7b8defa94bb8ada762d3061ed0a4"
+        }
+      ]
+    },
+    {
+      "name": "debugVariantDefaultRuntimePublication",
+      "attributes": {
+        "com.android.build.api.attributes.BuildTypeAttr": "debug",
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "projectm-android-v4.1.x-5af71fffe238ac8ddfbfe770223dcc6014c35dae-debug.aar",
+          "url": "projectm-android-v4.1.x-5af71fffe238ac8ddfbfe770223dcc6014c35dae-debug.aar",
+          "size": 13562473,
+          "sha512": "e42e8c639e87ffda388d8888ad927d963386a3b243614a8177aff0d72dcb44978a057cef0927261d8290b7478b234d84a1275f8c6837a476c985827ae1cf2049",
+          "sha256": "3c4f1f7bb9eb7b9db1c2e4aa82bff2816766203bdfc82a3006e819fc4de60ff8",
+          "sha1": "93956f3e3764cfc4d809ca1975ecc316d78388b1",
+          "md5": "d6de7b8defa94bb8ada762d3061ed0a4"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantDefaultApiPublication",
+      "attributes": {
+        "com.android.build.api.attributes.BuildTypeAttr": "release",
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "files": [
+        {
+          "name": "projectm-android-v4.1.x-5af71fffe238ac8ddfbfe770223dcc6014c35dae-release.aar",
+          "url": "projectm-android-v4.1.x-5af71fffe238ac8ddfbfe770223dcc6014c35dae-release.aar",
+          "size": 10043191,
+          "sha512": "341fecec9493e0580beb285ff62972dea2acc8c30bcb62b57d67972e631094e768304b472057fc7379ba1f22c5b3822dee965c34c8d2fb702c4ea6b60e702c6e",
+          "sha256": "ab8f5901d96e132b150b0b0f6f6e531cd230bb1102bc2338800e0ecc07a740ea",
+          "sha1": "863cb67d1be1ab01c761cf94170da4726731a208",
+          "md5": "541a2f0db545bede18512b2721c546b6"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantDefaultRuntimePublication",
+      "attributes": {
+        "com.android.build.api.attributes.BuildTypeAttr": "release",
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "projectm-android-v4.1.x-5af71fffe238ac8ddfbfe770223dcc6014c35dae-release.aar",
+          "url": "projectm-android-v4.1.x-5af71fffe238ac8ddfbfe770223dcc6014c35dae-release.aar",
+          "size": 10043191,
+          "sha512": "341fecec9493e0580beb285ff62972dea2acc8c30bcb62b57d67972e631094e768304b472057fc7379ba1f22c5b3822dee965c34c8d2fb702c4ea6b60e702c6e",
+          "sha256": "ab8f5901d96e132b150b0b0f6f6e531cd230bb1102bc2338800e0ecc07a740ea",
+          "sha1": "863cb67d1be1ab01c761cf94170da4726731a208",
+          "md5": "541a2f0db545bede18512b2721c546b6"
+        }
+      ]
+    }
+  ]
+}
