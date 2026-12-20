@@ -34,6 +34,29 @@ def create_version(directory, version):
         (directory / f"{name}.sha256").write_text(hashlib.sha256(data).hexdigest(), encoding="ascii")
 
 
+def create_snapshot(artifact, branch):
+    version = f"{branch}-SNAPSHOT"
+    value = f"{branch}-20261217.000000-1"
+    directory = artifact / version
+    create_version(directory, version)
+    for path in list(directory.iterdir()):
+        path.rename(directory / path.name.replace(version, value))
+    entries = [
+        ("pom", ""), ("module", ""), ("aar", "debug"), ("aar", "release"),
+    ]
+    (directory / "maven-metadata.xml").write_text(
+        "<metadata><versioning><snapshotVersions>"
+        + "".join(
+            f"<snapshotVersion><extension>{extension}</extension>"
+            + (f"<classifier>{classifier}</classifier>" if classifier else "")
+            + f"<value>{value}</value></snapshotVersion>"
+            for extension, classifier in entries
+        )
+        + "</snapshotVersions></versioning></metadata>",
+        encoding="utf-8",
+    )
+
+
 class RetentionTests(unittest.TestCase):
     def test_record_rejects_missing_manifest(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -76,6 +99,7 @@ class RetentionTests(unittest.TestCase):
     def test_retains_ten_branch_builds_without_deleting_releases(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
+            (root / "BUILDS.md").write_text("outdated", encoding="utf-8")
             artifact = root / "net/protyposis/projectm-unofficial/projectm-android"
             artifact.mkdir(parents=True)
             hashes = [f"{i:040x}" for i in range(11)]
@@ -83,6 +107,8 @@ class RetentionTests(unittest.TestCase):
             for version in versions:
                 create_version(artifact / version, version)
             (artifact / "4.1.0").mkdir()
+            create_snapshot(artifact, "master")
+            create_snapshot(artifact, "v4.1.x")
             metadata = artifact / "maven-metadata.xml"
             metadata.write_text(
                 "<metadata><versioning><release>4.1.0</release><versions>"
@@ -96,6 +122,20 @@ class RetentionTests(unittest.TestCase):
                     {"hash": sha, "version": version}
                     for sha, version in zip(hashes, versions)
                 ]},
+                "history": [
+                    {"date": "2026-12-17", "subject": "Publish master-SNAPSHOT",
+                     "commit_version": versions[-1]},
+                    {"date": "2026-12-16T12:00", "subject": "Publish master-SNAPSHOT",
+                     "commit_version": versions[-2], "replaced": True},
+                    {"date": "2026-12-16", "subject": "Publish projectM Android master-SNAPSHOT"},
+                    {"date": "2026-12-15", "subject": "Publish projectM Android v4.1.x-SNAPSHOT"},
+                    {"date": "2026-12-14", "subject": "Publish projectM Android v4.1.x-SNAPSHOT"},
+                    {"date": "2026-12-13T12:00", "subject": "Publish master-SNAPSHOT",
+                     "commit_version": versions[-2]},
+                    {"date": "2026-12-13", "subject": "Publish master-SNAPSHOT",
+                     "commit_version": versions[0]},
+                    {"date": "2026-12-12", "subject": "Publish projectM Android 4.1.0"},
+                ],
             }), encoding="utf-8")
             missing = artifact / versions[-1] / f"projectm-android-{versions[-1]}-debug.aar"
             original = missing.read_bytes()
@@ -117,6 +157,16 @@ class RetentionTests(unittest.TestCase):
             self.assertTrue((artifact / "4.1.0").exists())
             self.assertNotIn(versions[0], metadata.read_text(encoding="utf-8"))
             self.assertIn("<release>4.1.0</release>", metadata.read_text(encoding="utf-8"))
+            content = (root / "BUILDS.md").read_text(encoding="utf-8")
+            self.assertIn("## No longer available", content)
+            available, gone = content.split("## No longer available")
+            self.assertIn("## Available builds", available)
+            for date in ("2026-12-17", "2026-12-16T12:00", "2026-12-15", "2026-12-12"):
+                self.assertIn(date, available)
+                self.assertNotIn(date, gone)
+            for date in ("2026-12-16 -", "2026-12-14", "2026-12-13T12:00", "2026-12-13 -"):
+                self.assertIn(date, gone)
+                self.assertNotIn(date, available)
 
 class DeploymentTests(unittest.TestCase):
     def test_conflicting_update_is_reapplied_before_history_replacement(self):

@@ -48,7 +48,6 @@ def record(root, ref, version, source_hash, publisher_hash, published_at, action
     if any(character in version for character in "\r\n"):
         raise ValueError("Invalid version")
     manifest_path = root / "builds.json"
-    history_path = root / "BUILDS.md"
     if not manifest_path.is_file():
         raise ValueError(f"Missing build manifest: {manifest_path}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -83,12 +82,32 @@ def record(root, ref, version, source_hash, publisher_hash, published_at, action
     if action == "replace":
         entry["replaced"] = True
     history.insert(0, entry)
-    lines = [
-        "# Build and publication history", "",
-        "Historical entries are based on GitHub Pages commit subjects.",
-        "An entry does not imply that its artifacts are still available.", "",
-    ]
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    render_history(root, manifest)
+
+
+def render_history(root, manifest):
+    history = manifest.get("history")
+    if not isinstance(history, list):
+        raise ValueError("Invalid build manifest history")
+    available_builds = []
+    unavailable_builds = []
+    artifact = root / ARTIFACT_PATH
+    seen_versions = set()
+    replaced_versions = set()
     for item in history:
+        match = re.fullmatch(r"Publish (?:projectM Android )?([A-Za-z0-9][A-Za-z0-9._+-]*)",
+                             item["subject"])
+        version = match.group(1) if match else None
+        pinned = item.get("commit_version")
+        available = bool(
+            (pinned and pinned not in replaced_versions and (artifact / pinned).is_dir())
+            or (version and version not in seen_versions and (artifact / version).is_dir())
+        )
+        if version:
+            seen_versions.add(version)
+        if pinned and item.get("replaced"):
+            replaced_versions.add(pinned)
         details = []
         if "upstream_hash" in item:
             details.append(f"upstream `{item['upstream_hash']}`")
@@ -99,9 +118,13 @@ def record(root, ref, version, source_hash, publisher_hash, published_at, action
         if item.get("replaced"):
             details.append("replaced existing version")
         suffix = f" ({', '.join(details)})" if details else ""
-        lines.append(f"- {item['date']} - {html.escape(item['subject'])}{suffix}")
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    history_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        section = available_builds if available else unavailable_builds
+        section.append(f"- {item['date']} - {html.escape(item['subject'])}{suffix}")
+    lines = ["# Build and publication history", "", "## Available builds", ""]
+    lines.extend(available_builds)
+    lines.extend(["", "## No longer available", ""])
+    lines.extend(unavailable_builds)
+    (root / "BUILDS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def obsolete_snapshot_files(artifact, branch):
@@ -282,6 +305,7 @@ def retain(root):
         path.unlink()
     write_metadata(metadata, metadata_path)
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    render_history(root, manifest)
 
 
 def main():
