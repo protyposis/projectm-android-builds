@@ -8,7 +8,7 @@ if [[ ! "${PROJECTM_VERSION:?}" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]]; then
   exit 1
 fi
 
-script=.github/scripts/pages_repository.py
+script=.github/scripts/maven_repository.py
 commit_version=$(python3 "$script" version "${PROJECTM_REF:?}" "$PROJECTM_VERSION" "${SOURCE_HASH:?}")
 gradle_args=()
 action=new
@@ -25,7 +25,7 @@ if [[ -n "$commit_version" ]]; then
     if [[ -e "$version_dir" ]]; then
       action=replace
     fi
-    gradle_args+=("-PPROJECTM_COMMIT_VERSION=$commit_version")
+    gradle_args+=("-PPROJECTM_PINNED_VERSION=$commit_version")
   fi
 fi
 

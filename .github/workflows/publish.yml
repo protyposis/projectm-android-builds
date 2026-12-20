@@ -11,7 +11,7 @@ name: Publish Orchestrator
 
 # Prevent concurrent orchestrator runs
 concurrency:
-  group: publish-orchestrator
+  group: publish-orchestrator-pages-test-20261220
   cancel-in-progress: false
 
 on:
@@ -103,8 +103,7 @@ jobs:
         echo "dry_run=false" >> $GITHUB_OUTPUT
 
         # Check latest projectM release
-        LATEST_RELEASE=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
-          https://api.github.com/repos/projectM-visualizer/projectm/releases/latest \
+        LATEST_RELEASE=$(curl -fsS https://api.github.com/repos/projectM-visualizer/projectm/releases/latest \
           | jq -er '.tag_name | select(type == "string" and test("^[A-Za-z0-9][A-Za-z0-9._+-]*$"))')
         VERSION=${LATEST_RELEASE#v}
         if [ -z "$VERSION" ]; then
@@ -128,24 +127,18 @@ jobs:
         API="https://api.github.com/repos/${{ github.repository }}"
         STATUS=$(curl -sS -o "$RESPONSE" -w '%{http_code}' \
           -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
-          "$API/contents/builds.json?ref=gh-pages")
-        if [ "$STATUS" = 200 ]; then
-          jq -er '.content | strings' "$RESPONSE" | base64 --decode > "$MANIFEST"
-        elif [ "$STATUS" = 404 ]; then
-          # A missing manifest is expected only before the first migration.
-          curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
-            "$API/git/ref/heads/gh-pages" > /dev/null
-          printf '%s\n' '{"format":1,"branches":{},"snapshot_heads":{}}' > "$MANIFEST"
-        else
+          "$API/contents/builds.json?ref=agents/pages-test-20261220")
+        if [ "$STATUS" != 200 ]; then
           echo "Unable to read the Pages build manifest (HTTP $STATUS)" >&2
           exit 1
         fi
+        jq -er '.content | strings' "$RESPONSE" | base64 --decode > "$MANIFEST"
 
         for BRANCH in master v4.1.x; do
           SOURCE_HASH=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/repos/projectM-visualizer/projectm/commits/$BRANCH" \
             | jq -er '.sha | select(type == "string" and test("^[0-9a-f]{40}$"))')
-          NEEDS_BUILD=$(python3 .github/scripts/pages_repository.py needs-build \
+          NEEDS_BUILD=$(python3 .github/scripts/maven_repository.py needs-build \
             "$MANIFEST" "$BRANCH" "$SOURCE_HASH")
           if [ "$NEEDS_BUILD" = true ]; then
             echo "$BRANCH has an unpublished head, adding to build matrix"

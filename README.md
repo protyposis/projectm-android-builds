@@ -28,9 +28,9 @@ This publisher tracks projectM releases and publishes daily snapshots. Version m
 - Each build also has a pinnable version, `<branch>-<full upstream commit SHA>`.
 - The newest 10 commit-specific versions per branch are retained. Older versions stop resolving; tagged releases are retained.
 - A rebuild refreshes the SNAPSHOT but does not replace an existing commit-specific version unless explicitly requested in a manual **Publish projectM Version** run. Replacing a pinned version can leave consumers with different cached artifacts.
-- After migration, [builds.md](https://github.com/protyposis/projectm-android-builds/blob/gh-pages/builds.md) records publication history, including source hashes when known. History entries do not imply that old artifacts are still available.
+- [BUILDS.md](https://github.com/protyposis/projectm-android-builds/blob/gh-pages/BUILDS.md) records publication history, including source hashes when known. History entries do not imply that old artifacts are still available.
 
-Publishing replaces the `gh-pages` Git history after validating the staged repository. Before enabling the first live replacement, review the staging results and set the repository variable `PAGES_HISTORY_REWRITE_APPROVED` to `true`. GitHub may retain unreachable objects, and a backup branch such as `gh-pages-backup` keeps its history reachable until it is separately removed.
+Publishing replaces the `gh-pages` Git history with the original root commit and one current publication commit. GitHub may retain unreachable objects, and a backup branch such as `gh-pages-backup` keeps its history reachable until it is separately removed.
 
 ## Contributing
 

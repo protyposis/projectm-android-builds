@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "pages_repository.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "maven_repository.py"
 
 
 def create_version(directory, version):
@@ -35,6 +35,44 @@ def create_version(directory, version):
 
 
 class RetentionTests(unittest.TestCase):
+    def test_record_rejects_missing_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "BUILDS.md").write_text("# History\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "record", str(root), "v4.1.0", "4.1.0",
+                 "a" * 40, "b" * 40, "2026-12-17T00:00:00Z", "new"],
+                text=True, capture_output=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((root / "builds.json").exists())
+
+    def test_records_newest_publication_in_existing_history(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            history = root / "BUILDS.md"
+            history.write_text("outdated", encoding="utf-8")
+            old_entry = {"date": "2025-11-12T19:40:00+01:00", "subject": "Init gh-pages branch"}
+            (root / "builds.json").write_text(json.dumps({
+                "format": 1, "branches": {}, "snapshot_heads": {}, "history": [old_entry],
+            }), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "record", str(root), "v4.1.0", "4.1.0",
+                 "a" * 40, "b" * 40, "2026-12-17T00:00:00Z", "new"],
+                text=True, capture_output=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            manifest = json.loads((root / "builds.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(manifest["history"]), 2)
+            self.assertEqual(manifest["history"][1], old_entry)
+            self.assertEqual(manifest["history"][0]["upstream_hash"], "a" * 40)
+            self.assertEqual(manifest["history"][0]["publisher_hash"], "b" * 40)
+            content = history.read_text(encoding="utf-8")
+            self.assertNotIn("outdated", content)
+            self.assertLess(content.index("Publish 4.1.0"), content.index("Init gh-pages branch"))
+            self.assertIn("upstream `" + "a" * 40 + "`", content)
+            self.assertIn("publisher `" + "b" * 40 + "`", content)
+
     def test_retains_ten_branch_builds_without_deleting_releases(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -89,13 +127,16 @@ class DeploymentTests(unittest.TestCase):
             remote, source, actor = (root / name for name in ("remote.git", "source", "actor"))
             subprocess.run(["git", "init", "--bare", "-q", str(remote)], check=True)
             subprocess.run(["git", "clone", "-q", str(remote), str(source)], check=True)
-            subprocess.run(["git", "-C", str(source), "switch", "-qc", "gh-pages"], check=True)
+            subprocess.run(["git", "-C", str(source), "switch", "-qc", "agents/pages-test-20261220"], check=True)
             (source / "existing").write_text("initial", encoding="utf-8")
             subprocess.run(["git", "-C", str(source), "add", "."], check=True)
             subprocess.run(["git", "-C", str(source), "-c", "user.name=Test",
                             "-c", "user.email=test@example.com", "commit", "-qm", "Initial"], check=True)
-            subprocess.run(["git", "-C", str(source), "push", "-q", "origin", "gh-pages"], check=True)
-            subprocess.run(["git", "clone", "-q", "-b", "gh-pages", str(remote), str(actor)], check=True)
+            initial = subprocess.check_output(
+                ["git", "-C", str(source), "rev-parse", "HEAD"], text=True
+            ).strip()
+            subprocess.run(["git", "-C", str(source), "push", "-q", "origin", "agents/pages-test-20261220"], check=True)
+            subprocess.run(["git", "clone", "-q", "-b", "agents/pages-test-20261220", str(remote), str(actor)], check=True)
             callback = root / "callback.sh"
             callback.write_text(
                 'set -eu\n'
@@ -104,7 +145,7 @@ class DeploymentTests(unittest.TestCase):
                 '  echo concurrent > "$ACTOR/index.html"\n'
                 '  git -C "$ACTOR" add index.html\n'
                 '  git -C "$ACTOR" -c user.name=Test -c user.email=test@example.com commit -qm concurrent\n'
-                '  git -C "$ACTOR" push -q origin gh-pages\n'
+                '  git -C "$ACTOR" push -q origin agents/pages-test-20261220\n'
                 'fi\n'
                 'echo published > "$1/artifact"\n', encoding="utf-8",
             )
@@ -119,14 +160,15 @@ class DeploymentTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             for name, value in (("index.html", "concurrent"), ("artifact", "published")):
                 content = subprocess.check_output(
-                    ["git", "--git-dir", str(remote), "show", f"gh-pages:{name}"], text=True
+                    ["git", "--git-dir", str(remote), "show", f"agents/pages-test-20261220:{name}"], text=True
                 )
                 self.assertEqual(content.strip(), value)
             parents = subprocess.check_output(
-                ["git", "--git-dir", str(remote), "rev-list", "--parents", "-n", "1", "gh-pages"],
+                ["git", "--git-dir", str(remote), "rev-list", "--parents", "-n", "1", "agents/pages-test-20261220"],
                 text=True,
             ).split()
-            self.assertEqual(len(parents), 1)
+            self.assertEqual(len(parents), 2)
+            self.assertEqual(parents[1], initial)
             before = parents[0]
             result = subprocess.run(
                 [bash, str(deploy), str(source), "publish", "true", bash, str(callback)],
@@ -134,7 +176,7 @@ class DeploymentTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             after = subprocess.check_output(
-                ["git", "--git-dir", str(remote), "rev-parse", "gh-pages"], text=True
+                ["git", "--git-dir", str(remote), "rev-parse", "agents/pages-test-20261220"], text=True
             ).strip()
             self.assertEqual(after, before)
 

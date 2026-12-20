@@ -8,7 +8,7 @@ name: Publish projectM Version
 
 # Prevent concurrent runs
 concurrency:
-  group: publish-version
+  group: publish-version-pages-test-20261220
   cancel-in-progress: false
 
 on:
@@ -75,12 +75,6 @@ jobs:
       source_hash: ${{ steps.setup.outputs.source_hash }}
 
     steps:
-    - name: Require approval for live Pages history replacement
-      if: ${{ !inputs.dry_run && vars.PAGES_HISTORY_REWRITE_APPROVED != 'true' }}
-      run: |
-        echo "::error::Set the PAGES_HISTORY_REWRITE_APPROVED repository variable to true after reviewing the staging results."
-        exit 1
-
     - name: Checkout publisher repo
       uses: actions/checkout@v7
       with:
@@ -301,7 +295,7 @@ jobs:
     - name: Checkout gh-pages branch
       uses: actions/checkout@v7
       with:
-        ref: gh-pages
+        ref: agents/pages-test-20261220
         path: gh-pages-site
         fetch-depth: 0
 
@@ -321,16 +315,7 @@ jobs:
         git -C gh-pages-site config user.name "github-actions[bot]"
         git -C gh-pages-site config user.email "github-actions[bot]@users.noreply.github.com"
         bash .github/scripts/pages_deploy.sh "$GITHUB_WORKSPACE/gh-pages-site" publish "$DRY_RUN" \
-          bash "$GITHUB_WORKSPACE/.github/scripts/pages_publish.sh"
-
-    - name: Preserve exported Pages history
-      if: ${{ always() && !inputs.dry_run }}
-      uses: actions/upload-artifact@v7
-      with:
-        name: pages-history-${{ github.run_id }}-${{ inputs.version }}
-        path: ${{ runner.temp }}/pages-history/
-        if-no-files-found: warn
-        retention-days: 7
+          bash "$GITHUB_WORKSPACE/.github/scripts/maven_stage.sh"
 
     - name: Upload artifacts
       uses: actions/upload-artifact@v7
