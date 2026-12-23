@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata modelVersion="1.1.0">
+  <groupId>net.protyposis.projectm-unofficial</groupId>
+  <artifactId>projectm-android</artifactId>
+  <versioning>
+    <lastUpdated>20261223032509</lastUpdated>
+    <snapshot>
+      <timestamp>20261223.032509</timestamp>
+      <buildNumber>30</buildNumber>
+    </snapshot>
+    <snapshotVersions>
+      <snapshotVersion>
+        <classifier>release</classifier>
+        <extension>aar</extension>
+        <value>master-20261223.032509-30</value>
+        <updated>20261223032509</updated>
+      </snapshotVersion>
+      <snapshotVersion>
+        <extension>pom</extension>
+        <value>master-20261223.032509-30</value>
+        <updated>20261223032509</updated>
+      </snapshotVersion>
+      <snapshotVersion>
+        <extension>module</extension>
+        <value>master-20261223.032509-30</value>
+        <updated>20261223032509</updated>
+      </snapshotVersion>
+      <snapshotVersion>
+        <classifier>debug</classifier>
+        <extension>aar</extension>
+        <value>master-20261223.032509-30</value>
+        <updated>20261223032509</updated>
+      </snapshotVersion>
+    </snapshotVersions>
+  </versioning>
+  <version>master-SNAPSHOT</version>
+</metadata>
