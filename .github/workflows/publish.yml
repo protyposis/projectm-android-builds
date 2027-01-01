@@ -103,7 +103,8 @@ jobs:
         echo "dry_run=false" >> $GITHUB_OUTPUT
 
         # Check latest projectM release
-        LATEST_RELEASE=$(curl -fsS https://api.github.com/repos/projectM-visualizer/projectm/releases/latest \
+        LATEST_RELEASE=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
+          https://api.github.com/repos/projectM-visualizer/projectm/releases/latest \
           | jq -er '.tag_name | select(type == "string" and test("^[A-Za-z0-9][A-Za-z0-9._+-]*$"))')
         VERSION=${LATEST_RELEASE#v}
         if [ -z "$VERSION" ]; then
